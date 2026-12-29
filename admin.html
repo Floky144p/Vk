@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Leads | VK</title>
+<style>body{font:15px system-ui;margin:0;padding:24px;background:#fff7f5;color:#2b1114}h1{color:#a10f35}input,select,button{font:inherit;padding:9px;margin:4px;border:1px solid #c3974a;border-radius:6px}button{background:#a10f35;color:#fff;cursor:pointer}.w{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddc;padding:10px;text-align:left;vertical-align:top}[hidden]{display:none}</style>
+<h1>Leads da VK</h1><p id="msg" role="status"></p>
+<form id="login"><input name="email" type="email" placeholder="E-mail" required><input name="senha" type="password" placeholder="Senha" required><button>Entrar</button></form>
+<div id="painel" hidden><input id="q" placeholder="Pesquisar"><select id="fs"><option value="">Todos os status</option></select><select id="fv"><option value="">Todos os serviços</option></select><button id="csv">Exportar CSV</button><button id="sair">Sair</button>
+<div class="w"><table><thead><tr><th>Data e hora<th>Contato<th>Serviço<th>Mensagem<th>Status<th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<script src="config.js"></script><script type="module">
+const u='https://www.gstatic.com/firebasejs/10.12.2/';
+const [A,H,F]=await Promise.all(['app','auth','firestore'].map(n=>import(u+'firebase-'+n+'.js')));
+const app=A.initializeApp(CFG.firebase),auth=H.getAuth(app),db=F.getFirestore(app),$=i=>document.getElementById(i);
+const S=['novo','em atendimento','concluído','perdido'];let L=[],V=[],stop;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),dt=l=>l.criadoEm?.toDate().toLocaleString('pt-BR')||'';
+S.forEach(s=>$('fs').add(new Option(s)));
+function draw(){const q=$('q').value.toLowerCase();V=L.filter(l=>(!$('fs').value||l.status===$('fs').value)&&(!$('fv').value||l.servico===$('fv').value)&&[l.nome,l.email,l.whatsapp,l.mensagem].join(' ').toLowerCase().includes(q));
+$('tb').innerHTML=V.map(l=>`<tr><td>${dt(l)}<td>${esc(l.nome)}<br>${esc(l.whatsapp)}<br>${esc(l.email)}<br>${esc(l.empresa)}<td>${esc(l.servico)}<td>${esc(l.mensagem)}<td><select data-id="${l.id}">${S.map(s=>`<option ${s===l.status?'selected':''}>${s}</option>`).join('')}</select><td><a target="_blank" rel="noopener" href="https://wa.me/55${String(l.whatsapp).replace(/\D/g,'')}?text=${encodeURIComponent(`Olá, ${l.nome}! Aqui é da VK Moda & Estilo, sobre seu pedido de ${l.servico}.`)}">Chamar no WhatsApp</a>`).join('')||'<tr><td colspan="6">Nenhum lead encontrado.'}
+['q','fs','fv'].forEach(i=>$(i).oninput=draw);
+$('tb').onchange=e=>F.updateDoc(F.doc(db,'leads',e.target.dataset.id),{status:e.target.value}).catch(()=>$('msg').textContent='Não foi possível salvar o status.');
+$('login').onsubmit=e=>{e.preventDefault();H.signInWithEmailAndPassword(auth,e.target.email.value,e.target.senha.value).catch(()=>$('msg').textContent='E-mail ou senha incorretos.')};
+$('sair').onclick=()=>H.signOut(auth);
+H.onAuthStateChanged(auth,user=>{stop?.();L=[];draw();$('msg').textContent='';$('login').hidden=!!user;$('painel').hidden=!user;if(!user)return;
+stop=F.onSnapshot(F.query(F.collection(db,'leads'),F.orderBy('criadoEm','desc')),s=>{L=s.docs.map(d=>({id:d.id,...d.data()}));const v=$('fv').value;$('fv').length=1;new Set(L.map(l=>l.servico)).forEach(x=>$('fv').add(new Option(x)));$('fv').value=v;draw()},()=>$('msg').textContent='Esta conta não tem permissão de administrador.')});
+$('csv').onclick=()=>{const c=x=>{x=String(x??'');if(/^[=+\-@\t\r]/.test(x))x="'"+x;return`"${x.replace(/"/g,'""')}"`};
+const k=['nome','whatsapp','email','empresa','servico','mensagem','status'];const t=[['data',...k],...V.map(l=>[dt(l),...k.map(n=>l[n])])].map(r=>r.map(c).join(';')).join('\r\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='leads-vk.csv';a.click()};
+</script></html>

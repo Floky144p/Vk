@@ -1,0 +1,15 @@
+rules_version='2';
+service cloud.firestore{match /databases/{db}/documents{
+ function admin(){return request.auth!=null && exists(/databases/$(db)/documents/admins/$(request.auth.uid));}
+ function txt(v,n){return v is string && v.size()<=n;}
+ match /leads/{id}{
+  allow create: if request.resource.data.keys().hasOnly(['nome','whatsapp','email','empresa','servico','mensagem','consentimento','status','criadoEm'])
+   && request.resource.data.keys().hasAll(['nome','whatsapp','email','servico','mensagem','consentimento','status','criadoEm'])
+   && txt(request.resource.data.nome,80) && txt(request.resource.data.whatsapp,16) && txt(request.resource.data.email,100)
+   && txt(request.resource.data.get('empresa',''),80) && txt(request.resource.data.servico,40) && txt(request.resource.data.mensagem,800)
+   && request.resource.data.consentimento==true && request.resource.data.status=='novo'
+   && request.resource.data.criadoEm==request.time;
+  allow read, delete: if admin();
+  allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+ }
+}}

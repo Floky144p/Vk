@@ -1,0 +1,6 @@
+1. console.firebase.google.com: crie o projeto, um app Web e o Firestore. Copie as chaves para config.js.
+2. Authentication: ative E-mail/senha e crie o usuário do administrador.
+3. Firestore: crie a coleção "admins" com um documento cujo ID é o UID desse usuário.
+4. Cole firestore.rules na aba Regras e publique.
+5. Preencha o número do WhatsApp em config.js.
+6. Publique a pasta no Firebase Hosting. O painel fica em /admin.html.
